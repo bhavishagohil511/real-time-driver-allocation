@@ -1,0 +1,152 @@
+{
+  "info": {
+    "name": "Real-Time Driver Allocation API",
+    "_postman_id": "7c8f7d5e-9c88-4d7b-a9d4-1f7f8a9c1234",
+    "description": "Postman collection for Real-Time Driver Allocation System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Driver APIs",
+      "item": [
+        {
+          "name": "Create Driver",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice\",\n  \"latitude\": 23.0226,\n  \"longitude\": 72.5715\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/driver",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "driver"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Driver Location",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 23.0230,\n  \"longitude\": 72.5720\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/driver/{{driverId}}/location",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "driver",
+                "{{driverId}}",
+                "location"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Nearby Drivers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/driver/nearby?latitude=23.0225&longitude=72.5714",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "driver",
+                "nearby"
+              ],
+              "query": [
+                {
+                  "key": "latitude",
+                  "value": "23.0225"
+                },
+                {
+                  "key": "longitude",
+                  "value": "72.5714"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ride APIs",
+      "item": [
+        {
+          "name": "Request Ride",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"riderName\": \"Bhavisha\",\n  \"pickupLatitude\": 23.0225,\n  \"pickupLongitude\": 72.5714\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ride/request",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ride",
+                "request"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Accept Ride",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"driverId\": \"{{driverId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ride/{{rideId}}/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ride",
+                "{{rideId}}",
+                "accept"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

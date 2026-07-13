@@ -1,98 +1,455 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Real-Time Driver Allocation System
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+## Overview
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+This project is a real-time driver allocation system built with **NestJS**, **PostgreSQL**, and **Redis**. It simulates a core workflow of a ride-hailing platform where nearby available drivers are discovered, notified, and assigned to ride requests while handling concurrent acceptance requests safely.
 
-## Description
+The system ensures that multiple drivers cannot accept the same ride by using Redis-based distributed locking.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+---
 
-## Project setup
+# Features
 
-```bash
-$ npm install
+* Register drivers
+* Update driver location dynamically
+* Store driver locations using Redis GEO
+* Find nearby available drivers based on location
+* Create ride requests
+* Notify multiple nearby drivers simultaneously (simulated using Redis Set)
+* Allow only notified drivers to accept rides
+* Prevent duplicate assignments using Redis distributed locks
+* Handle concurrent driver acceptance requests safely
+* Automatically retry allocation if drivers do not accept within the timeout window
+* Mark rides as TIMEOUT when allocation fails
+* Idempotent ride acceptance handling
+* Input validation using `class-validator`
+
+---
+
+# Tech Stack
+
+* NestJS
+* TypeScript
+* PostgreSQL
+* Redis
+* TypeORM
+* Docker & Docker Compose
+
+---
+
+# Project Structure
+
+```
+src
+├── driver
+├── ride
+├── redis
+├── common
+├── config
+└── main.ts
 ```
 
-## Compile and run the project
+---
 
-```bash
-# development
-$ npm run start
+# Architecture
 
-# watch mode
-$ npm run start:dev
+Architecture diagram:
 
-# production mode
-$ npm run start:prod
+```
+Rider
+ |
+ | Request Ride
+ ↓
+NestJS API
+ |
+ ↓
+Redis GEO Search
+ |
+ ↓
+Find Nearby Available Drivers
+ |
+ ↓
+Notify Drivers
+(Redis Set)
+ |
+ ↓
+Driver Accept Request
+ |
+ ↓
+Redis Distributed Lock
+(SET NX EX)
+ |
+ ↓
+PostgreSQL Update
+ |
+ ↓
+Ride ASSIGNED
 ```
 
-## Run tests
+See detailed diagram:
 
-```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+```
+architecture-diagram.md
 ```
 
-## Deployment
+---
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+# System Flow
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+1. Driver registers in the system.
+2. Driver location is stored in PostgreSQL.
+3. Driver coordinates are indexed in Redis GEO.
+4. Rider requests a ride.
+5. System searches nearby available drivers using Redis GEO commands.
+6. Nearby driver IDs are stored in Redis Set:
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+```
+ride:<rideId>:drivers
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+7. Multiple drivers can attempt acceptance simultaneously.
+8. Redis distributed locking ensures only one driver succeeds.
 
-## Resources
+Lock implementation:
 
-Check out a few resources that may come in handy when working with NestJS:
+```
+SET ride:<rideId>:lock driverId NX EX 30
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+9. Successful driver assignment updates:
 
-## Support
+   * Ride status → ASSIGNED
+   * Driver status → BUSY
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+10. If no driver accepts within 60 seconds:
 
-## Stay in touch
+* System retries allocation with the next available drivers.
+* If no driver accepts after retry attempts, ride status becomes TIMEOUT.
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+---
 
-## License
+# API Endpoints
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Driver APIs
+
+## Create Driver
+
+```
+POST /driver
+```
+
+Example Request:
+
+```json
+{
+  "name": "John",
+  "latitude": 23.0225,
+  "longitude": 72.5714
+}
+```
+
+---
+
+## Update Driver Location
+
+```
+PUT /driver/:id/location
+```
+
+Example Request:
+
+```json
+{
+  "latitude": 23.0300,
+  "longitude": 72.5800
+}
+```
+
+---
+
+## Find Nearby Drivers
+
+```
+GET /driver/nearby?latitude=23.0225&longitude=72.5714
+```
+
+---
+
+# Ride APIs
+
+## Request Ride
+
+```
+POST /ride/request
+```
+
+Example Request:
+
+```json
+{
+  "riderName": "Alice",
+  "pickupLatitude": 23.0225,
+  "pickupLongitude": 72.5714
+}
+```
+
+---
+
+## Accept Ride
+
+```
+POST /ride/:rideId/accept
+```
+
+Example Request:
+
+```json
+{
+  "driverId": "<driver-id>"
+}
+```
+
+---
+
+# Setup
+
+## Clone Repository
+
+```bash
+git clone <repository-url>
+
+cd real-time-driver-allocation
+```
+
+---
+
+## Install Dependencies
+
+```bash
+npm install
+```
+
+---
+
+# Environment Variables
+
+Create a `.env` file.
+
+Example:
+
+```env
+PORT=3000
+
+DB_HOST=localhost
+DB_PORT=5432
+DB_USERNAME=postgres
+DB_PASSWORD=postgres
+DB_NAME=driver_allocation
+
+REDIS_HOST=localhost
+REDIS_PORT=6379
+```
+
+---
+
+# Start PostgreSQL and Redis
+
+Using Docker:
+
+```bash
+docker compose up -d
+```
+
+---
+
+# Run Application
+
+Development:
+
+```bash
+npm run start:dev
+```
+
+---
+
+# Validation
+
+Request validation is implemented using:
+
+* NestJS ValidationPipe
+* class-validator
+* class-transformer
+
+Invalid requests are rejected before reaching business logic.
+
+---
+
+# Redis Usage
+
+## Redis GEO
+
+Driver locations are stored using Redis GEO.
+
+Example:
+
+```
+GEOADD drivers longitude latitude driverId
+```
+
+Used for proximity-based driver discovery.
+
+---
+
+## Redis Set
+
+Stores drivers notified for a specific ride.
+
+Example:
+
+```
+ride:<rideId>:drivers
+```
+
+Only these drivers are allowed to accept that ride.
+
+---
+
+## Redis Distributed Lock
+
+Used to prevent race conditions.
+
+Key:
+
+```
+ride:<rideId>:lock
+```
+
+Implementation:
+
+```
+SET key value NX EX 30
+```
+
+`NX` ensures only one driver can acquire the lock.
+
+`EX` automatically expires the lock.
+
+---
+
+# Ride Lifecycle
+
+```
+SEARCHING
+     |
+     |
+     +------------+
+     |            |
+     ↓            ↓
+ ASSIGNED      RETRY SEARCH
+                  |
+                  |
+                  ↓
+              TIMEOUT
+```
+
+---
+
+# Idempotency
+
+Driver acceptance requests are idempotent.
+
+If the same driver sends multiple acceptance requests:
+
+First request:
+
+```
+Ride assigned successfully
+```
+
+Repeated requests:
+
+```
+Ride already assigned to this driver
+```
+
+If another driver accepts after assignment:
+
+```
+Ride already assigned
+```
+
+---
+
+# Concurrency Verification
+
+A concurrency test script is included to verify that only one driver can accept a ride under simultaneous requests.
+
+Run:
+
+```bash
+npm run concurrency-test
+```
+
+Example:
+
+```
+========== RESULTS ==========
+
+John
+{
+ success: true,
+ message: "Ride assigned successfully"
+}
+
+Alice
+{
+ success: false,
+ message: "Ride already assigned"
+}
+```
+
+This proves Redis distributed locking prevents race conditions.
+
+---
+
+# Postman Collection
+
+The Postman collection is included:
+
+```
+postman/
+└── Real-Time-Driver-Allocation.postman_collection.json
+```
+
+Import this collection into Postman to test all APIs.
+
+## Postman Environment
+
+The Postman collection uses environment variables.
+
+Create a Postman environment with the following values:
+
+| Variable | Value |
+|---|---|
+| baseUrl | http://localhost:3000 |
+| rideId | |
+| driverId | |
+
+Select this environment before running the requests.
+
+---
+
+# Future Improvements
+
+* Background job processing using BullMQ
+* WebSocket based real-time driver notifications
+* Advanced retry policies with exponential backoff
+* Authentication and authorization
+* Swagger API documentation
+* Unit and integration testing
+
+---
+
+# Author
+
+Bhavisha Gohil
